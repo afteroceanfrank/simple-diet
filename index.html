@@ -140,6 +140,25 @@ body{padding-bottom:180px}
 .check{display:flex;align-items:center;gap:10px;margin:14px 4px 0;font-size:15px;color:var(--sub);cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--fg);padding:0}
 .danger{color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+/* 자주 먹는 음식 */
+.fq{cursor:pointer}
+.fq .x{flex:none;width:34px;height:34px;margin-right:-6px;border-radius:10px;display:grid;place-items:center;color:var(--sub);font-size:20px;line-height:1}
+.fq .x:active{background:var(--fill)}
+.check.sub{margin-top:8px;padding-left:30px;font-size:14px}
+/* 되돌리기 */
+.toast{position:fixed;left:50%;bottom:calc(146px + env(safe-area-inset-bottom));transform:translate(-50%,12px);width:calc(100% - 48px);max-width:420px;background:var(--fg);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast span{flex:1}.toast button{color:var(--bg);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* 일주일 그래프 */
+.week{display:flex;gap:6px;align-items:flex-end;height:74px;margin-top:16px;position:relative}
+.week .gl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--line)}
+.week button{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.week i{display:block;width:100%;max-width:26px;border-radius:6px;background:var(--fill);min-height:4px;transition:height .25s}
+.week .over i{background:var(--sub)}
+.week .on i{background:var(--fg)}
+.week small{font-size:11px;color:var(--sub);font-weight:600}
+.week .on small{color:var(--fg)}
+.copy{margin-top:12px;width:100%;height:44px;border-radius:12px;background:var(--fill);font-weight:600;font-size:15px}
 .spark{width:100%;height:80px;display:block;margin:6px 0 4px}
 
 /* onboarding */
@@ -172,6 +191,7 @@ input,select,textarea{font-size:max(16px,1em)}
   <div class="bar" id="bar"><i id="fill"></i></div>
   <div class="msg" id="msg"></div>
   <div class="meta" id="meta"></div>
+  <div class="week" id="week"></div>
 </section>
 
 <button class="card wcard press" id="openW">
@@ -195,6 +215,7 @@ input,select,textarea{font-size:max(16px,1em)}
 </div>
 
 <button class="fab" id="addBtn">음식 추가</button>
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastU">되돌리기</button></div>
 
 <nav class="tabs"><div class="in">
   <button data-tab="vToday" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>오늘</button>
@@ -236,7 +257,8 @@ input,select,textarea{font-size:max(16px,1em)}
       <div class="chips" id="fChips"></div>
     </div>
     <div class="result"><div class="label">총 칼로리</div><div class="big num"><span id="fKcal">0</span><small>kcal</small></div></div>
-    <label class="check"><input type="checkbox" id="fSave"> 내 음식에 저장해서 다음에 바로 찾기</label>
+    <label class="check"><input type="checkbox" id="fSave"> 자주 먹는 음식에 넣기</label>
+    <label class="check sub" id="fKeepWrap"><input type="checkbox" id="fKeep"> <span id="fKeepL">지금 양 그대로 저장</span></label>
   </div>
   <button class="cta" id="fOk">추가하기</button>
   <button class="ghost" id="fDel" style="display:none">이 기록 삭제</button>
@@ -275,7 +297,7 @@ input,select,textarea{font-size:max(16px,1em)}
       <div class="hint" id="ntMsg"></div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost alt" id="ntOn" style="flex:1">알림 켜기</button><button class="ghost alt" id="ntTest" style="flex:1">테스트 알림</button></div>
     </div>
-    <div class="f" id="myWrap"><label>내 음식</label><div id="myList"></div></div>
+    <div class="f" id="myWrap"><label>자주 먹는 음식</label><div id="myList"></div></div>
   </div>
   <button class="cta" id="setOk">저장</button>
 </div>
@@ -305,7 +327,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const KEY='simple-diet-v2';
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 S=Object.assign({profile:null,weights:{},log:{},plan:{},my:[],theme:'dark'},S||{});
-S.lunch??={on:true,kcal:800,from:null};S.lunchSkip??={};
+S.lunch??={on:true,kcal:800,from:null};S.lunchSkip??={};S.myHide??={};
+S.my.forEach(m=>{m.pin??=true;m.c??=1;}); // 예전에 직접 저장한 음식은 고정
 S.notif??={on:false,items:{아침:{on:true,t:'07:30'},점심:{on:true,t:'12:00'},저녁:{on:true,t:'18:30'},정리:{on:true,t:'21:00'},체중:{on:false,t:'08:00'}}};
 let tab='vToday';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -364,7 +387,20 @@ function render(){
     b.innerHTML=`<div class="t"><div class="n">${esc(it.name)}</div><div class="s">${esc([it.brand,`${f1(it.qty)}${it.unit}`].filter(Boolean).join(' · '))}</div></div><div class="k num">${fmt(it.kcal)} kcal</div>`;
     b.onclick=()=>openFood(it,{edit:i});box.appendChild(b);
   });
+  renderWeek(k);
   renderPlan(k,goal);
+}
+function renderWeek(k){ // 그날까지 7일 칼로리 막대 (점선 = 기초대사량)
+  const box=$('#week'),d=new Date(k+'T00:00');d.setDate(d.getDate()-6);
+  const days=[];for(let i=0;i<7;i++){const x=ymd(d),w=weightFor(x);days.push([x,(S.log[x]||[]).reduce((a,b)=>a+b.kcal,0),bmr(S.profile,w&&w.kg),d.getDay()]);d.setDate(d.getDate()+1);}
+  const max=Math.max(1,...days.map(([,t,g])=>Math.max(t,g)))*1.08;
+  box.innerHTML=`<div class="gl" style="bottom:${(days[6][2]/max*56+18).toFixed(1)}px"></div>`;
+  for(const [x,tot,g,wd] of days){
+    const b=document.createElement('button');b.className=(x===k?'on ':'')+(g&&tot>g?'over':'');
+    b.setAttribute('aria-label',`${md(x)} ${fmt(tot)} kcal`);
+    b.innerHTML=`<i style="height:${(tot/max*56).toFixed(1)}px"></i><small>${'일월화수목금토'[wd]}</small>`;
+    b.onclick=()=>{cur=new Date(x+'T00:00');render();};box.appendChild(b);
+  }
 }
 
 /* ---------- 계획 체크리스트 ---------- */
@@ -377,6 +413,10 @@ function renderPlan(k,goal){
   $('#pMeta').textContent=!P.length?'먹을 음식을 미리 적어두고, 먹으면 체크하세요':
     `${P.filter(p=>p.done).length}/${P.length}개 먹음`+(goal?` · 계획 전부 먹으면 기초대사량의 ${Math.round(all/goal*100)}%`:'');
   const box=$('#pMeals');box.innerHTML='';
+  // 아직 계획이 없으면(급식 빼고) 전날 계획 불러오기
+  const y=new Date(k+'T00:00');y.setDate(y.getDate()-1);const yk=ymd(y),YP=(S.plan[yk]||[]).filter(p=>!p.auto);
+  if(!P.some(p=>!p.auto)&&YP.length){const b=document.createElement('button');b.className='copy';b.textContent=`전날 계획 불러오기 (${YP.length}개)`;
+    b.onclick=()=>{(S.plan[k]??=[]).push(...YP.map(p=>({...p,id:uid(),done:false,autoDone:undefined})));save();render();};box.appendChild(b);}
   const groups=MEALS.map(m=>[m,[]]);const etc=[];
   P.forEach((p,i)=>{const g=groups.find(([m])=>m===p.meal);(g?g[1]:etc).push([p,i]);});
   if(etc.length)groups.push(['기타',etc]);
@@ -397,7 +437,7 @@ function renderPlan(k,goal){
 }
 const logItem=p=>({name:p.name,brand:p.brand||'',unit:p.unit,per:p.per,pk:p.pk,qty:p.qty,kcal:p.kcal,pid:p.id});
 function togglePlan(k,i){
-  const p=S.plan[k][i];p.done=!p.done;
+  const p=S.plan[k][i];p.done=!p.done;try{navigator.vibrate?.(p.done?12:6)}catch{}
   if(p.done)(S.log[k]??=[]).push(logItem(p));
   else{S.log[k]=(S.log[k]||[]).filter(x=>x.pid!==p.id);if(!S.log[k].length)delete S.log[k];}
   save();render();
@@ -420,6 +460,35 @@ $('#ov').onclick=()=>open(null);
 $$('[data-close]').forEach(b=>b.onclick=()=>open(null));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#onb').classList.contains('on'))open(null);});
 function seg(sel,val,cb){$$(sel+' button').forEach(b=>{b.classList.toggle('on',b.dataset.v===val);b.onclick=()=>{seg(sel,b.dataset.v,cb);cb&&cb(b.dataset.v);};});}
+
+/* ---------- 자주 먹는 음식 ---------- */
+const fkey=(n,b)=>n+'|'+(b||'');
+const freqList=()=>S.my.filter(m=>m.pin||m.c>=2).sort((a,b)=>(b.c||0)-(a.c||0)||(b.t||0)-(a.t||0));
+// 먹은(계획한) 음식을 기억. 기본은 1인분으로, keep 이면 지금 양 그대로
+function remember(it,base,{pin=false,keep=false}={}){
+  const key=fkey(it.name,it.brand);
+  if(pin)delete S.myHide[key];else if(S.myHide[key])return;
+  let m=S.my.find(x=>fkey(x.n,x.b)===key);
+  const s=keep||!base?it.qty:base;
+  if(!m){m={n:it.name,b:it.brand||'',u:it.unit,per:it.per,pk:it.pk,s,c:0};S.my.push(m);}
+  else{Object.assign(m,{u:it.unit,per:it.per,pk:it.pk});if(keep||(pin&&!m.pin))m.s=s;}
+  m.c++;m.t=Date.now();if(pin)m.pin=true;
+}
+function forget(m){snap('자주 먹는 음식에서 뺐어요');S.my=S.my.filter(x=>x!==m);S.myHide[fkey(m.n,m.b)]=1;save();}
+function freqRow(m,onPick,onDel){
+  const r=document.createElement('div');r.className='row fq';r.setAttribute('role','button');
+  r.innerHTML=`<div class="t"><div class="n">${esc(m.n)}</div><div class="s">${m.b?esc(m.b)+' · ':''}${f1(m.s)}${esc(m.u)}${m.c>1?` · ${m.c}번 먹음`:''}</div></div><div class="k num">${fmt(m.pk*m.s/m.per)}<span class="label"> kcal</span></div><button class="x" aria-label="${esc(m.n)} 빼기">×</button>`;
+  r.onclick=()=>onPick(m);r.querySelector('.x').onclick=e=>{e.stopPropagation();onDel(m);};
+  return r;
+}
+
+/* ---------- 되돌리기 ---------- */
+let undoS=null,toastT;
+function snap(msg){ // 지우기 전 상태를 저장해 두고 '되돌리기' 띄우기
+  undoS=JSON.stringify(S);$('#toastT').textContent=msg;$('#toast').classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').classList.remove('on');undoS=null;},4500);
+}
+$('#toastU').onclick=()=>{if(!undoS)return;S=JSON.parse(undoS);undoS=null;save();$('#toast').classList.remove('on');render();if(stack==='#sSearch')showResults();if(stack==='#sSet')renderMy();};
 
 /* ---------- 검색 ---------- */
 const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s,()·\[\]_\-]/g,'');
@@ -449,19 +518,20 @@ function showResults(){
   const toks=q.split(/\s+/).map(norm).filter(Boolean);
   let html='';const items=[];
   const sec=(title,list)=>{if(!list.length)return;html+=`<div class="sec">${title}</div>`;for(const f of list){items.push(f);html+=`<button class="row" data-i="${items.length-1}"><div class="t"><div class="n">${esc(f.n)}</div><div class="s">${f.b?esc(f.b)+' · ':''}${f1(f.per)}${f.u}당 ${fmt(f.pk)}kcal</div></div><div class="k num">${fmt(f.pk*f.s/f.per)}<span class="label"> kcal</span></div></button>`;}};
-  const my=S.my.map(f=>({...f,key:norm(f.n+(f.b||''))}));
+  const my=freqList();
+  const fq=toks.length?my.filter(f=>toks.every(t=>norm(f.n+(f.b||'')).includes(t))):my.slice(0,30);
+  if(fq.length)html+='<div class="sec">자주 먹는 음식</div><div id="fqSec"></div>';
   if(!toks.length){
-    sec('내 음식',my.slice(-30).reverse());
-    if(!my.length)html='<div class="hint" style="padding:20px 4px">음식 이름이나 편의점 상품, 브랜드 이름으로 찾아보세요.</div>';
+    if(!my.length)html='<div class="hint" style="padding:20px 4px">음식 이름이나 편의점 상품, 브랜드 이름으로 찾아보세요.<br>두 번 넘게 먹은 음식은 여기에 바로 떠요.</div>';
   }else{
     html+='<div id="dsSec"></div>';
-    sec('내 음식',my.filter(f=>toks.every(t=>f.key.includes(t))));
     sec('음식',scan(GEN.map(f=>f.key),toks,30).map(i=>GEN[i]));
     if(PK)sec('편의점 · 가공식품',scan(PK.key,toks,50).map(pkFood));
     else html+='<div class="hint" style="padding:12px 4px">편의점 · 가공식품 불러오는 중…</div>';
   }
   box.innerHTML=html;box.scrollTop=0;
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>openFood(items[+b.dataset.i]));
+  const fs=$('#fqSec');if(fs)for(const m of fq)fs.appendChild(freqRow(m,m=>openFood(m),m=>{forget(m);showResults();}));
   dsSearch(q);
 }
 
@@ -532,7 +602,8 @@ function openFood(food,opt={}){
   $('#fName').value=F.n||'';$('#fN').textContent=F.n;$('#fB').textContent=F.b||'';
   $('#fPer').value=f1(F.per);$('#fPk').value=F.pk!=null&&F.pk!==''?f1(F.pk):'';
   $('#fQty').value=f1(F.s);
-  $('#fSave').checked=custom;$('#fSave').parentElement.style.display=edit!=null?'none':'';
+  const known=S.my.find(x=>fkey(x.n,x.b)===fkey(F.n,F.b));
+  $('#fSave').checked=custom||!!(known&&known.pin);$('#fSave').parentElement.style.display=edit!=null?'none':'';$('#fKeep').checked=false;
   $('#fOk').textContent=edit!=null?'저장하기':mode==='plan'?'계획에 추가하기':'추가하기';
   $('#fDel').style.display=edit!=null?'':'none';$('#fDel').textContent=mode==='plan'?'이 계획 삭제':'이 기록 삭제';
   $('#fBaseHint').textContent=custom?'포장지나 메뉴판에 적힌 값을 넣어 주세요. (예: 100g당 250kcal)':'포장지에 적힌 값이 다르면 고쳐도 돼요.';
@@ -553,9 +624,15 @@ function fcalc(){
   const per=parseFloat($('#fPer').value),pk=parseFloat($('#fPk').value),q=parseFloat($('#fQty').value);
   const ok=per>0&&pk>=0&&q>0&&(!F.custom||$('#fName').value.trim());
   $('#fKcal').textContent=ok?fmt(pk*q/per):'0';$('#fOk').disabled=!ok;
-  const sv=F.base&&q>0?q/F.base:0;$('#fServ').textContent=sv?`${f1(sv)}인분${F.u==='인분'?'':` · 1인분 ${f1(F.base)}${F.u}`}`:'';return ok?{per,pk,q,kcal:Math.round(pk*q/per)}:null;
+  const sv=F.base&&q>0?q/F.base:0;$('#fServ').textContent=sv?`${f1(sv)}인분${F.u==='인분'?'':` · 1인분 ${f1(F.base)}${F.u}`}`:'';
+  // 1인분이 아닐 때만: '지금 양 그대로 저장' (안 누르면 자주 먹는 음식엔 1인분으로)
+  const multi=F.edit==null&&F.base&&q>0&&Math.abs(q-F.base)>1e-6;
+  $('#fKeepWrap').style.display=multi&&$('#fSave').checked?'':'none';
+  if(multi)$('#fKeepL').textContent=`지금 양(${f1(sv)}인분${F.u==='인분'?'':` · ${f1(q)}${F.u}`}) 그대로 저장 — 안 누르면 1인분으로`;
+  return ok?{per,pk,q,kcal:Math.round(pk*q/per)}:null;
 }
 ['#fPer','#fPk','#fQty','#fName'].forEach(s=>$(s).oninput=fcalc);
+$('#fSave').onchange=fcalc;
 $('#fQty').onkeydown=e=>{if(e.key==='Enter')$('#fOk').click();};
 $('#fOk').onclick=()=>{
   const v=fcalc();if(!v)return;
@@ -570,14 +647,11 @@ $('#fOk').onclick=()=>{
     }else P.push({id:uid(),...it,meal:F.meal,done:false});
   }else if(F.edit!=null){const pid=S.log[k][F.edit].pid;S.log[k][F.edit]={...it,pid};const p=(S.plan[k]||[]).find(x=>x.id===pid);if(p)Object.assign(p,it);}
   else(S.log[k]??=[]).push(it);
-  if($('#fSave').checked&&F.edit==null){
-    S.my=S.my.filter(m=>!(m.n===name&&(m.b||'')===(F.b||'')));
-    S.my.push({n:name,b:F.b||'',u:F.u,per:v.per,pk:v.pk,s:v.q});
-  }
+  if(F.edit==null)remember(it,F.base,{pin:$('#fSave').checked,keep:$('#fKeep').checked&&$('#fKeepWrap').style.display!=='none'});
   save();open(null);render();
 };
 $('#fDel').onclick=()=>{
-  const k=ymd(cur);
+  const k=ymd(cur);snap(F.mode==='plan'?'계획을 지웠어요':'기록을 지웠어요');
   if(F.mode==='plan'){
     const [p]=S.plan[k].splice(F.edit,1);if(!S.plan[k].length)delete S.plan[k];
     if(p.auto)S.lunchSkip[k]=1; // 그날 급식 안 먹음 → 다시 안 넣음
@@ -622,10 +696,8 @@ $('#wIn').onkeydown=e=>{if(e.key==='Enter')$('#wOk').click();};
 /* ---------- 설정 ---------- */
 let setSex,setTheme,setLunch;
 function renderMy(){
-  const box=$('#myList');box.innerHTML='';$('#myWrap').style.display=S.my.length?'':'none';
-  S.my.forEach((m,i)=>{const r=document.createElement('div');r.className='row';r.style.padding='10px 4px';
-    r.innerHTML=`<div class="t"><div class="n">${esc(m.n)}</div><div class="s">${f1(m.per)}${m.u}당 ${fmt(m.pk)}kcal</div></div><button class="danger" style="font-size:13px">삭제</button>`;
-    r.querySelector('button').onclick=()=>{S.my.splice(i,1);save();renderMy();};box.appendChild(r);});
+  const box=$('#myList'),L=freqList();box.innerHTML=L.length?'':'<div class="hint">두 번 넘게 먹거나 직접 넣은 음식이 여기 모여요.</div>';
+  for(const m of L)box.appendChild(freqRow(m,()=>{},m=>{forget(m);renderMy();}));
 }
 $('#openSet').onclick=()=>{
   const p=S.profile;setSex=p.sex;setTheme=S.theme;
