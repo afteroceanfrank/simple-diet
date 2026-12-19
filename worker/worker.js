@@ -14,7 +14,7 @@ const HEADERS = {
   'Cache-Control': 'no-cache', 'Pragma': 'no-cache',
 };
 // 이 주소에서 연 앱만 쓸 수 있게
-const ALLOW = [/^https:\/\/charaing\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ALLOW = [/^https:\/\/(charaing|afteroceanfrank)\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
 const unescape = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) =>

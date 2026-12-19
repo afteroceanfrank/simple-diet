@@ -70,7 +70,7 @@ def food(idx, name=''):
     return {'label': m.group(1) if m else '1인분', 'amount': None, 'unit': None, 'kcal': float(m.group(2).replace(',', '')) if m else None}
 
 
-ALLOW = ('https://charaing.github.io',)  # GitHub Pages 버전에서도 이 서버로 검색할 수 있게
+ALLOW = ('https://afteroceanfrank.github.io', 'https://charaing.github.io')  # GitHub Pages 버전에서도 이 서버로 검색할 수 있게
 
 
 class H(SimpleHTTPRequestHandler):

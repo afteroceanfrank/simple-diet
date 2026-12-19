@@ -29,7 +29,7 @@ npx wrangler deploy
 ## 참고
 
 - 앱에서 검색할 때만 칼로리 사전에 한 번씩 물어보고, 같은 검색은 하루 동안 캐시해요.
-- `https://charaing.github.io` 와 `localhost` 에서 연 앱만 쓸 수 있게 막아뒀어요. 다른 주소에서 쓰려면 `worker.js` 의 `ALLOW` 에 추가하세요.
+- `https://afteroceanfrank.github.io`(예전 주소 charaing 포함)와 `localhost` 에서 연 앱만 쓸 수 있게 막아뒀어요. 다른 주소에서 쓰려면 `worker.js` 의 `ALLOW` 에 추가하세요.
 
 ## 알림 (Web Push)
 
