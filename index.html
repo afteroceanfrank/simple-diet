@@ -157,6 +157,25 @@ body{padding-bottom:180px}
 .fq .x{flex:none;width:34px;height:34px;margin-right:-6px;border-radius:10px;display:grid;place-items:center;color:var(--sub);font-size:20px;line-height:1}
 .fq .x:active{background:var(--fill)}
 .check.sub{margin-top:8px;padding-left:30px;font-size:14px}
+.aiBtn{flex:none;display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:13px 16px;border-radius:14px;background:var(--fill);font-size:15px;font-weight:600;text-align:left}
+.aiBtn svg{width:22px;height:22px;flex:none}.aiBtn small{display:block;font-size:12px;color:var(--sub);font-weight:500;margin-top:1px}
+.aiBtn:active{opacity:.7}
+.aiPic{position:relative;border-radius:18px;background:var(--fill);overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;color:var(--sub);font-size:14px}
+.aiPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.aiPic .x{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:18px;display:none}
+.aiPic.has .x{display:block}
+.aiTxt{width:100%;min-height:72px;resize:none;background:var(--fill);border:0;outline:none;border-radius:14px;padding:14px 16px;color:var(--fg);font:inherit;font-size:16px;line-height:1.45}
+.aiTxt::placeholder{color:var(--sub)}
+.aiRow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.aiRow input[type=checkbox]{width:20px;height:20px;accent-color:var(--fg);padding:0;flex:none}
+.aiRow .t{flex:1;min-width:0}.aiRow .n{font-weight:600}
+.aiRow .w{display:flex;gap:6px;margin-top:6px}
+.aiRow .w .unitIn{flex:1}.aiRow .w input{padding:9px 36px 9px 12px;font-size:16px;border-radius:11px}
+.aiRow .w .unitIn span{right:12px;font-size:13px}
+.aiRow.off .t{opacity:.4}
+.aiNote{font-size:13px;color:var(--sub);margin:12px 4px 0;line-height:1.5}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
 /* 되돌리기 */
 .toast{position:fixed;left:50%;bottom:calc(146px + env(safe-area-inset-bottom));transform:translate(-50%,12px);width:calc(100% - 48px);max-width:420px;background:var(--fg);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -252,6 +271,7 @@ input,select,textarea{font-size:max(16px,1em)}
   <div class="grab"></div>
   <div class="sh"><h2>뭐 먹었어요?</h2><button data-close>닫기</button></div>
   <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="김치찌개, 삼각김밥, 브랜드 이름…" autocomplete="off" enterkeyhint="search"></div>
+  <button class="aiBtn" id="aiOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span>사진으로 칼로리 재기<small>찍거나 올리면 AI가 음식이랑 칼로리를 알려줘요</small></span></button>
   <div class="body res" id="res"></div>
   <button class="ghost" id="customBtn">찾는 게 없어요 · 직접 입력</button>
 </div>
@@ -285,6 +305,29 @@ input,select,textarea{font-size:max(16px,1em)}
   </div>
   <button class="cta" id="fOk">추가하기</button>
   <button class="ghost" id="fDel" style="display:none">이 기록 삭제</button>
+</div>
+
+<!-- 사진으로 칼로리 (Gemini) -->
+<div class="sheet tall" id="sAI">
+  <div class="grab"></div>
+  <div class="sh"><h2 id="aiTitle">사진으로 칼로리 재기</h2><button data-close>닫기</button></div>
+  <div class="body">
+    <div id="aiKeyWrap" class="f"><label>Gemini API 키</label><input id="aiKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
+      <div class="hint">처음 한 번만 넣으면 돼요. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="danger">여기서 무료로 받을 수 있어요</a>. 키는 이 브라우저에만 저장되고 구글에만 보내요.</div></div>
+    <div class="aiPic" id="aiPic"><span id="aiPicT">사진을 찍거나 골라 주세요</span><img id="aiImg" alt="" hidden><button class="x" id="aiPicX">×</button></div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="ghost alt" id="aiCam" style="flex:1;margin:0">사진 찍기</button>
+      <button class="ghost alt" id="aiAlbum" style="flex:1;margin:0">앨범에서 고르기</button>
+    </div>
+    <input type="file" id="aiFileCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="aiFile" accept="image/*" hidden>
+    <div class="f" style="margin-top:16px"><label>더 알려줄 것 (안 써도 돼요)</label>
+      <textarea class="aiTxt" id="aiNote" rows="2" placeholder="예: 밥은 반 공기만 먹었어요 · 라면 국물은 안 마심 · 편의점 닭가슴살 1팩"></textarea>
+      <div class="hint">사진 없이 글만 써도 재 줘요.</div></div>
+    <div class="f" id="aiMealWrap"><label>언제</label><div class="seg" id="aiMeal"><button data-v="아침">아침</button><button data-v="점심">점심</button><button data-v="저녁">저녁</button></div></div>
+    <div id="aiOut"></div>
+  </div>
+  <button class="cta" id="aiGo">칼로리 재기</button>
 </div>
 
 <!-- 체중 -->
@@ -325,6 +368,8 @@ input,select,textarea{font-size:max(16px,1em)}
       <div class="hint" id="ntMsg"></div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost alt" id="ntOn" style="flex:1">알림 켜기</button><button class="ghost alt" id="ntTest" style="flex:1">테스트 알림</button></div>
     </div>
+    <div class="f"><label>사진 칼로리 (Gemini API 키)</label><input id="setAiKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
+      <div class="hint">이 브라우저에만 저장돼요. 백업 파일에도 안 들어가요. 지우면 사진 칼로리를 못 써요.</div></div>
     <div class="f"><label>백업</label>
       <div style="display:flex;gap:8px"><button class="ghost alt" id="bkOut" style="flex:1;margin:0">파일로 내보내기</button><button class="ghost alt" id="bkIn" style="flex:1;margin:0">파일에서 불러오기</button></div>
       <input type="file" id="bkFile" accept="application/json,.json" hidden>
@@ -723,6 +768,108 @@ $('#fDel').onclick=()=>{
 };
 $('#customBtn').onclick=()=>openFood({n:$('#q').value.trim(),b:'',u:'g',per:100,pk:'',s:100},{custom:true});
 
+/* ---------- 사진으로 칼로리 (Gemini, 브라우저에서 구글로 바로 보냄) ---------- */
+const AI_KEY=KEY+'-gemini';
+function aiKey(v){if(v===undefined)return localStorage.getItem(AI_KEY)||'';v=v.trim();if(v)localStorage.setItem(AI_KEY,v);else localStorage.removeItem(AI_KEY);return v;}
+const AI_MODELS=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+let AI={img:null,items:null,busy:false,meal:'아침'};
+function aiOpenSheet(){
+  $('#aiKeyWrap').style.display=aiKey()?'none':'';$('#aiKey').value='';
+  $('#aiTitle').textContent=target==='plan'?`${planMeal} 사진으로 재기`:'사진으로 칼로리 재기';
+  $('#aiMealWrap').style.display=target==='plan'?'':'none';AI.meal=planMeal;seg('#aiMeal',AI.meal,v=>AI.meal=v);
+  aiSetImg(null);$('#aiNote').value='';AI.items=null;aiShow();open('#sAI');
+}
+$('#aiOpen').onclick=aiOpenSheet;
+function aiSetImg(d){AI.img=d;$('#aiImg').hidden=!d;if(d)$('#aiImg').src='data:image/jpeg;base64,'+d;$('#aiPicT').style.display=d?'none':'';$('#aiPic').classList.toggle('has',!!d);}
+$('#aiCam').onclick=()=>$('#aiFileCam').click();$('#aiAlbum').onclick=()=>$('#aiFile').click();
+$('#aiPicX').onclick=()=>{aiSetImg(null);AI.items=null;aiShow();};
+['#aiFile','#aiFileCam'].forEach(s=>$(s).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('#aiPicT').textContent='사진 불러오는 중…';try{aiSetImg(await shrink(f));AI.items=null;aiShow();}catch{aiSetImg(null);$('#aiPicT').textContent='이 사진은 못 열었어요. 다른 사진으로 해 주세요';}});
+function shrink(file){ // 긴 변 1280px JPEG로 줄여서 보냄 (빠르고 데이터 아낌)
+  return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85).split(',')[1]);};
+    im.onerror=()=>{URL.revokeObjectURL(u);no();};im.src=u;});
+}
+const AI_PROMPT=`너는 한국 음식에 밝은 영양사야. 사진(과 글)에 있는 음식을 하나씩 나눠서 한국어 이름, 먹은 양(g), 칼로리(kcal)를 추정해.
+- 사용자가 글로 적은 정보(먹은 양, 남긴 것, 재료, 상품명)는 사진보다 우선해서 반영해.
+- 그릇·수저·손 크기를 보고 양을 가늠하고, 한국 식품 영양 정보 기준으로 현실적인 값을 써.
+- 밥·반찬·국처럼 따로 먹는 건 나눠서 적고, 양념·소스는 그 음식에 포함해.
+- 음식이 없으면 items는 빈 배열로 두고 note에 이유를 적어.
+- note에는 한두 문장으로 추정 근거나 헷갈린 점을 반말 말고 '-요'체로 적어.`;
+const AI_SCHEMA={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},grams:{type:'NUMBER'},kcal:{type:'NUMBER'}},required:['name','grams','kcal']}},note:{type:'STRING'}},required:['items','note']};
+async function aiAsk(key,img,note){
+  const parts=[];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:img}});
+  parts.push({text:AI_PROMPT+(note?`\n\n사용자가 적은 정보: ${note}`:'\n\n사용자가 적은 정보: 없음')});
+  const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:AI_SCHEMA}});
+  let last;
+  for(const m of AI_MODELS){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===404){last=j;continue;} // 없는 모델이면 다음 모델로
+    if(!r.ok){const e=new Error((j.error&&j.error.message)||r.status);e.status=r.status;e.reason=JSON.stringify(j);throw e;}
+    const c=j.candidates&&j.candidates[0];
+    const txt=c&&c.content&&c.content.parts?c.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''):'';
+    if(!txt){const e=new Error('empty');e.status=c&&c.finishReason||'empty';throw e;}
+    return JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim());
+  }
+  const e=new Error('no model');e.status=404;e.reason=JSON.stringify(last||{});throw e;
+}
+function aiErr(e){
+  const s=e.status,r=e.reason||'';
+  if(r.includes('API_KEY_INVALID')||(s===400&&/api key/i.test(e.message)))return'API 키가 맞지 않아요. 키를 다시 확인해 주세요.';
+  if(s===429)return'무료로 쓸 수 있는 양을 다 썼어요. 1분쯤 뒤에 다시 해 보세요.';
+  if(s===403)return'이 키로는 Gemini를 쓸 수 없어요. AI Studio에서 새 키를 받아 주세요.';
+  if(s==='SAFETY'||s==='PROHIBITED_CONTENT')return'이 사진은 분석할 수 없대요. 다른 사진으로 해 보세요.';
+  if(s>=500)return'구글 서버가 바빠요. 잠시 뒤에 다시 해 보세요.';
+  if(e instanceof TypeError)return'인터넷에 연결하지 못했어요.';
+  return'잘 안 됐어요. 다시 해 보세요. ('+String(e.message).slice(0,80)+')';
+}
+$('#aiGo').onclick=async()=>{
+  if(AI.busy)return;
+  if(AI.items){aiAdd();return;}
+  let key=$('#aiKeyWrap').style.display!=='none'&&$('#aiKey').value.trim()?aiKey($('#aiKey').value):aiKey();if(!key){$('#aiKeyWrap').style.display='';$('#aiKey').focus();return;}
+  const note=$('#aiNote').value.trim();
+  if(!AI.img&&!note){$('#aiOut').innerHTML='<div class="aiNote">사진을 고르거나 먹은 걸 글로 적어 주세요.</div>';return;}
+  AI.busy=true;$('#aiGo').innerHTML='<span class="spin"></span>재는 중…';$('#aiOut').innerHTML='';
+  try{
+    const r=await aiAsk(key,AI.img,note);
+    AI.items=(r.items||[]).filter(x=>x&&x.name).map(x=>({name:String(x.name).slice(0,40),g:Math.max(0,Math.round(+x.grams||0)),kcal:Math.max(0,Math.round(+x.kcal||0)),on:true}));
+    AI.note=r.note||'';$('#aiKeyWrap').style.display='none';
+  }catch(e){AI.items=null;$('#aiOut').innerHTML=`<div class="aiNote">${esc(aiErr(e))}</div>`;
+    if(e.status===400&&/API_KEY_INVALID/.test(e.reason||'')||e.status===403){aiKey('');$('#aiKeyWrap').style.display='';$('#aiKey').value='';}}
+  AI.busy=false;aiShow(true);
+  setTimeout(()=>$('#aiOut').scrollIntoView({behavior:'smooth',block:'start'}),50); // 결과가 바로 보이게
+};
+function aiShow(keepMsg){
+  const out=$('#aiOut');
+  if(!AI.items){if(!keepMsg)out.innerHTML='';$('#aiGo').textContent='칼로리 재기';$('#aiGo').disabled=false;return;}
+  out.innerHTML=AI.items.length?'<div class="sec" style="margin-top:20px">이렇게 보여요 · 고쳐도 돼요</div>':'';
+  AI.items.forEach((x,i)=>{const d=document.createElement('div');d.className='aiRow'+(x.on?'':' off');
+    d.innerHTML=`<input type="checkbox" ${x.on?'checked':''}><div class="t"><input class="n" value="${esc(x.name)}" style="padding:6px 0;background:none;border-radius:0;font-weight:600">
+      <div class="w"><div class="unitIn"><input type="number" inputmode="numeric" class="num g" value="${x.g||''}"><span>g</span></div><div class="unitIn"><input type="number" inputmode="numeric" class="num k" value="${x.kcal}"><span>kcal</span></div></div></div>`;
+    const [cb,nm,g,k]=d.querySelectorAll('input');
+    cb.onchange=()=>{x.on=cb.checked;d.classList.toggle('off',!x.on);aiSum();};
+    nm.oninput=()=>x.name=nm.value;
+    g.oninput=()=>{const ng=+g.value||0;if(x.g>0&&ng>0){x.kcal=Math.round(x.kcal*ng/x.g);k.value=x.kcal;}x.g=ng;aiSum();}; // 양 바꾸면 칼로리도 비례해서
+    k.oninput=()=>{x.kcal=+k.value||0;aiSum();};
+    out.appendChild(d);});
+  const n=document.createElement('div');n.className='aiNote';n.textContent=(AI.items.length?'':'음식을 못 찾았어요. ')+(AI.note||'')+(AI.items.length?' AI 추정이라 실제와 다를 수 있어요.':'');out.appendChild(n);
+  const again=document.createElement('button');again.className='ghost';again.textContent='다시 재기';again.onclick=()=>{AI.items=null;aiShow();$('#aiGo').click();};out.appendChild(again);
+  aiSum();
+}
+function aiSum(){const on=AI.items.filter(x=>x.on&&x.name.trim()),t=on.reduce((a,b)=>a+b.kcal,0);
+  $('#aiGo').textContent=on.length?`${on.length}개 · ${fmt(t)} kcal ${target==='plan'?'계획에':''} 추가하기`.replace('  ',' '):AI.items.length?'고른 음식이 없어요':'다시 재기';
+  $('#aiGo').disabled=!!AI.items.length&&!on.length;}
+function aiAdd(){
+  const on=AI.items.filter(x=>x.on&&x.name.trim());if(!on.length){AI.items=null;aiShow();$('#aiGo').click();return;}
+  const k=ymd(cur);
+  for(const x of on){const g=x.g>0;
+    const it={name:x.name.trim(),brand:'사진 · AI 추정',unit:g?'g':'인분',per:g?x.g:1,pk:x.kcal,qty:g?x.g:1,kcal:Math.round(x.kcal)};
+    if(target==='plan')(S.plan[k]??=[]).push({id:uid(),...it,meal:AI.meal,done:false});else(S.log[k]??=[]).push(it);}
+  save();open(null);render();
+}
+
 /* ---------- 체중 ---------- */
 function renderW(){
   const ks=Object.keys(S.weights).sort();
@@ -768,12 +915,13 @@ $('#openSet').onclick=()=>{
     const w=weightFor(ymd(new Date())),b=bmr(S.profile,w&&w.kg);
     $('#goalHint').textContent=setGoal.mode==='bmr'?`가만히 있어도 쓰는 칼로리예요. 지금 ${fmt(b)} kcal`:setGoal.mode==='tdee'?`기초대사량 ${fmt(b)} × ${setGoal.act} = ${fmt(b*setGoal.act)} kcal`:'원하는 하루 칼로리를 직접 적어요.';};
   seg('#setGoal',setGoal.mode,v=>{setGoal.mode=v;gUI();});seg('#setAct',String(setGoal.act),v=>{setGoal.act=+v;gUI();});
-  $('#setCustom').value=setGoal.kcal;$('#setWater').value=S.waterGoal;gUI();
+  $('#setCustom').value=setGoal.kcal;$('#setWater').value=S.waterGoal;gUI();$('#setAiKey').value=aiKey();
   renderNt();open('#sSet');
 };
 $('#setOk').onclick=()=>{const age=+$('#setAge').value,h=+$('#setH').value;if(!(age>0&&h>0))return;
   S.profile={sex:setSex,age,h};S.theme=setTheme;
   setGoal.kcal=Math.round(+$('#setCustom').value)||setGoal.kcal;S.goal=setGoal;
+  aiKey($('#setAiKey').value);
   S.waterGoal=Math.min(30,Math.max(1,Math.round(+$('#setWater').value)||8));
   const lk=Math.round(+$('#setLunchK').value)||800,today=ymd(new Date());
   S.lunch.on=setLunch==='on';
