@@ -312,8 +312,8 @@ input,select,textarea{font-size:max(16px,1em)}
   <div class="grab"></div>
   <div class="sh"><h2 id="aiTitle">사진으로 칼로리 재기</h2><button data-close>닫기</button></div>
   <div class="body">
-    <div id="aiKeyWrap" class="f"><label>Gemini API 키</label><input id="aiKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
-      <div class="hint">처음 한 번만 넣으면 돼요. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="danger">여기서 무료로 받을 수 있어요</a>. 키는 이 브라우저에만 저장되고 구글에만 보내요.</div></div>
+    <div id="aiKeyWrap" class="aiNote" style="margin:0 4px 14px">Gemini API 키가 아직 없어요. 설정에 한 번 넣어 두면 계속 쓸 수 있어요.
+      <button class="ghost alt" id="aiToSet" style="margin-top:10px;width:100%">설정에서 키 넣기</button></div>
     <div class="aiPic" id="aiPic"><span id="aiPicT">사진을 찍거나 골라 주세요</span><img id="aiImg" alt="" hidden><button class="x" id="aiPicX">×</button></div>
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="ghost alt" id="aiCam" style="flex:1;margin:0">사진 찍기</button>
@@ -369,7 +369,7 @@ input,select,textarea{font-size:max(16px,1em)}
       <div style="display:flex;gap:8px;margin-top:10px"><button class="ghost alt" id="ntOn" style="flex:1">알림 켜기</button><button class="ghost alt" id="ntTest" style="flex:1">테스트 알림</button></div>
     </div>
     <div class="f"><label>사진 칼로리 (Gemini API 키)</label><input id="setAiKey" autocomplete="off" spellcheck="false" placeholder="AIza…">
-      <div class="hint">이 브라우저에만 저장돼요. 백업 파일에도 안 들어가요. 지우면 사진 칼로리를 못 써요.</div></div>
+      <div class="hint">한 번 넣으면 계속 써요. 키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="danger">AI Studio</a>에서 무료로 받아요. 이 브라우저에만 저장되고 구글에만 보내요 (백업 파일엔 안 들어가요). 모델은 Gemini 4 Hydrogen을 먼저 쓰고, 안 되면 Flash로 바꿔서 해요.</div></div>
     <div class="f"><label>백업</label>
       <div style="display:flex;gap:8px"><button class="ghost alt" id="bkOut" style="flex:1;margin:0">파일로 내보내기</button><button class="ghost alt" id="bkIn" style="flex:1;margin:0">파일에서 불러오기</button></div>
       <input type="file" id="bkFile" accept="application/json,.json" hidden>
@@ -771,15 +771,16 @@ $('#customBtn').onclick=()=>openFood({n:$('#q').value.trim(),b:'',u:'g',per:100,
 /* ---------- 사진으로 칼로리 (Gemini, 브라우저에서 구글로 바로 보냄) ---------- */
 const AI_KEY=KEY+'-gemini';
 function aiKey(v){if(v===undefined)return localStorage.getItem(AI_KEY)||'';v=v.trim();if(v)localStorage.setItem(AI_KEY,v);else localStorage.removeItem(AI_KEY);return v;}
-const AI_MODELS=['gemini-flash-latest','gemini-2.5-flash','gemini-2.0-flash'];
+const AI_MODELS=['gemini-4-hydrogen','gemini-flash-latest','gemini-2.5-flash']; // Hydrogen 먼저, 없거나 한도 차면 Flash로
 let AI={img:null,items:null,busy:false,meal:'아침'};
 function aiOpenSheet(){
-  $('#aiKeyWrap').style.display=aiKey()?'none':'';$('#aiKey').value='';
+  $('#aiKeyWrap').style.display=aiKey()?'none':'';
   $('#aiTitle').textContent=target==='plan'?`${planMeal} 사진으로 재기`:'사진으로 칼로리 재기';
   $('#aiMealWrap').style.display=target==='plan'?'':'none';AI.meal=planMeal;seg('#aiMeal',AI.meal,v=>AI.meal=v);
   aiSetImg(null);$('#aiNote').value='';AI.items=null;aiShow();open('#sAI');
 }
 $('#aiOpen').onclick=aiOpenSheet;
+$('#aiToSet').onclick=()=>{$('#openSet').click();setTimeout(()=>{$('#setAiKey').scrollIntoView({block:'center'});$('#setAiKey').focus();},350);};
 function aiSetImg(d){AI.img=d;$('#aiImg').hidden=!d;if(d)$('#aiImg').src='data:image/jpeg;base64,'+d;$('#aiPicT').style.display=d?'none':'';$('#aiPic').classList.toggle('has',!!d);}
 $('#aiCam').onclick=()=>$('#aiFileCam').click();$('#aiAlbum').onclick=()=>$('#aiFile').click();
 $('#aiPicX').onclick=()=>{aiSetImg(null);AI.items=null;aiShow();};
@@ -798,7 +799,7 @@ const AI_PROMPT=`너는 한국 음식에 밝은 영양사야. 사진(과 글)에
 - 음식이 없으면 items는 빈 배열로 두고 note에 이유를 적어.
 - note에는 한두 문장으로 추정 근거나 헷갈린 점을 반말 말고 '-요'체로 적어.`;
 const AI_SCHEMA={type:'OBJECT',properties:{items:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},grams:{type:'NUMBER'},kcal:{type:'NUMBER'}},required:['name','grams','kcal']}},note:{type:'STRING'}},required:['items','note']};
-async function aiAsk(key,img,note){
+async function aiAsk(key,img,note){ // 쓴 모델 이름은 AI.model에
   const parts=[];if(img)parts.push({inline_data:{mime_type:'image/jpeg',data:img}});
   parts.push({text:AI_PROMPT+(note?`\n\n사용자가 적은 정보: ${note}`:'\n\n사용자가 적은 정보: 없음')});
   const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:.2,responseMimeType:'application/json',responseSchema:AI_SCHEMA}});
@@ -806,12 +807,12 @@ async function aiAsk(key,img,note){
   for(const m of AI_MODELS){
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
     const j=await r.json().catch(()=>({}));
-    if(r.status===404){last=j;continue;} // 없는 모델이면 다음 모델로
+    if(r.status===404||(r.status===429&&m!==AI_MODELS.at(-1))){last=j;continue;} // 없는 모델이거나 한도 차면 다음 모델로
     if(!r.ok){const e=new Error((j.error&&j.error.message)||r.status);e.status=r.status;e.reason=JSON.stringify(j);throw e;}
     const c=j.candidates&&j.candidates[0];
     const txt=c&&c.content&&c.content.parts?c.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''):'';
     if(!txt){const e=new Error('empty');e.status=c&&c.finishReason||'empty';throw e;}
-    return JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim());
+    AI.model=m;return JSON.parse(txt.replace(/^```(json)?|```$/g,'').trim());
   }
   const e=new Error('no model');e.status=404;e.reason=JSON.stringify(last||{});throw e;
 }
@@ -828,16 +829,16 @@ function aiErr(e){
 $('#aiGo').onclick=async()=>{
   if(AI.busy)return;
   if(AI.items){aiAdd();return;}
-  let key=$('#aiKeyWrap').style.display!=='none'&&$('#aiKey').value.trim()?aiKey($('#aiKey').value):aiKey();if(!key){$('#aiKeyWrap').style.display='';$('#aiKey').focus();return;}
+  const key=aiKey();if(!key){$('#aiKeyWrap').style.display='';return;}
   const note=$('#aiNote').value.trim();
   if(!AI.img&&!note){$('#aiOut').innerHTML='<div class="aiNote">사진을 고르거나 먹은 걸 글로 적어 주세요.</div>';return;}
   AI.busy=true;$('#aiGo').innerHTML='<span class="spin"></span>재는 중…';$('#aiOut').innerHTML='';
   try{
     const r=await aiAsk(key,AI.img,note);
     AI.items=(r.items||[]).filter(x=>x&&x.name).map(x=>({name:String(x.name).slice(0,40),g:Math.max(0,Math.round(+x.grams||0)),kcal:Math.max(0,Math.round(+x.kcal||0)),on:true}));
-    AI.note=r.note||'';$('#aiKeyWrap').style.display='none';
+    AI.note=r.note||'';
   }catch(e){AI.items=null;$('#aiOut').innerHTML=`<div class="aiNote">${esc(aiErr(e))}</div>`;
-    if(e.status===400&&/API_KEY_INVALID/.test(e.reason||'')||e.status===403){aiKey('');$('#aiKeyWrap').style.display='';$('#aiKey').value='';}}
+    if(e.status===400&&/API_KEY_INVALID/.test(e.reason||'')||e.status===403)$('#aiOut').insertAdjacentHTML('beforeend','<button class="ghost alt" style="margin-top:10px;width:100%" onclick="$(\'#aiToSet\').click()">설정에서 키 고치기</button>');}
   AI.busy=false;aiShow(true);
   setTimeout(()=>$('#aiOut').scrollIntoView({behavior:'smooth',block:'start'}),50); // 결과가 바로 보이게
 };
@@ -854,7 +855,7 @@ function aiShow(keepMsg){
     g.oninput=()=>{const ng=+g.value||0;if(x.g>0&&ng>0){x.kcal=Math.round(x.kcal*ng/x.g);k.value=x.kcal;}x.g=ng;aiSum();}; // 양 바꾸면 칼로리도 비례해서
     k.oninput=()=>{x.kcal=+k.value||0;aiSum();};
     out.appendChild(d);});
-  const n=document.createElement('div');n.className='aiNote';n.textContent=(AI.items.length?'':'음식을 못 찾았어요. ')+(AI.note||'')+(AI.items.length?' AI 추정이라 실제와 다를 수 있어요.':'');out.appendChild(n);
+  const n=document.createElement('div');n.className='aiNote';n.textContent=(AI.items.length?'':'음식을 못 찾았어요. ')+(AI.note||'')+(AI.items.length?' AI 추정이라 실제와 다를 수 있어요.':'')+(AI.model?` · ${AI.model}`:'');out.appendChild(n);
   const again=document.createElement('button');again.className='ghost';again.textContent='다시 재기';again.onclick=()=>{AI.items=null;aiShow();$('#aiGo').click();};out.appendChild(again);
   aiSum();
 }
