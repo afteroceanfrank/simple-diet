@@ -904,7 +904,9 @@ function aiAdd(){
   const k=ymd(cur);
   for(const x of on){const g=x.g>0;
     const it={name:x.name.trim(),brand:AI.mode==='code'?'코드':'사진 · AI 추정',unit:g?'g':'인분',per:g?x.g:1,pk:x.kcal,qty:g?x.g:1,kcal:Math.round(x.kcal)};
-    if(target==='plan')(S.plan[k]??=[]).push({id:uid(),...it,meal:AI.meal,done:false});else(S.log[k]??=[]).push(it);}
+    if(target==='plan'){const done=AI.mode==='code'&&k<=ymd(new Date()); // 코드로 넣은 건 먹은 걸로 체크 (미래 날짜는 빈칸)
+      const pi={id:uid(),...it,meal:AI.meal,done};(S.plan[k]??=[]).push(pi);if(done)(S.log[k]??=[]).push(logItem(pi));}
+    else(S.log[k]??=[]).push(it);}
   save();open(null);render();
 }
 
